@@ -78,6 +78,10 @@ public class Pet extends NamedEntity {
 		return this.visits;
 	}
 
+	public LocalDate getLastVisit() {
+		return this.visits.stream().map(Visit::getDate).reduce((first, second) -> second).orElse(null);
+	}
+
 	public void addVisit(Visit visit) {
 		getVisits().add(visit);
 	}

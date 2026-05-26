@@ -33,6 +33,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
@@ -248,6 +249,58 @@ class OwnerControllerTests {
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/owners/" + pathOwnerId + "/edit"))
 			.andExpect(flash().attributeExists("error"));
+	}
+
+	@Test
+	void testShowOwnerLastVisitDisplayedWhenVisitsExist() throws Exception {
+		LocalDate visitDate = LocalDate.of(2024, 3, 15);
+		Owner owner = new Owner();
+		owner.setId(TEST_OWNER_ID);
+		owner.setFirstName("George");
+		owner.setLastName("Franklin");
+		owner.setAddress("110 W. Liberty St.");
+		owner.setCity("Madison");
+		owner.setTelephone("6085551023");
+		Pet pet = new Pet();
+		PetType dog = new PetType();
+		dog.setName("dog");
+		pet.setType(dog);
+		pet.setName("Max");
+		pet.setBirthDate(LocalDate.now());
+		owner.addPet(pet);
+		pet.setId(1);
+		Visit visit = new Visit();
+		visit.setDate(visitDate);
+		pet.getVisits().add(visit);
+		given(this.owners.findById(TEST_OWNER_ID)).willReturn(Optional.of(owner));
+
+		mockMvc.perform(get("/owners/{ownerId}", TEST_OWNER_ID))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("2024-03-15")));
+	}
+
+	@Test
+	void testShowOwnerLastVisitShowsNoneWhenNoVisits() throws Exception {
+		Owner owner = new Owner();
+		owner.setId(TEST_OWNER_ID);
+		owner.setFirstName("George");
+		owner.setLastName("Franklin");
+		owner.setAddress("110 W. Liberty St.");
+		owner.setCity("Madison");
+		owner.setTelephone("6085551023");
+		Pet pet = new Pet();
+		PetType dog = new PetType();
+		dog.setName("dog");
+		pet.setType(dog);
+		pet.setName("Max");
+		pet.setBirthDate(LocalDate.now());
+		owner.addPet(pet);
+		pet.setId(1);
+		given(this.owners.findById(TEST_OWNER_ID)).willReturn(Optional.of(owner));
+
+		mockMvc.perform(get("/owners/{ownerId}", TEST_OWNER_ID))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("None")));
 	}
 
 }
