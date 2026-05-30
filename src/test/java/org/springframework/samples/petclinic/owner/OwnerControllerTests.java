@@ -33,6 +33,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
@@ -62,6 +63,8 @@ class OwnerControllerTests {
 
 	private static final int TEST_OWNER_ID = 1;
 
+	private static final int TEST_OWNER_NO_VISITS_ID = 2;
+
 	@Autowired
 	private MockMvc mockMvc;
 
@@ -87,6 +90,25 @@ class OwnerControllerTests {
 		return george;
 	}
 
+	private Owner georgeWithNoVisits() {
+		Owner george = new Owner();
+		george.setId(TEST_OWNER_NO_VISITS_ID);
+		george.setFirstName("George");
+		george.setLastName("Franklin");
+		george.setAddress("110 W. Liberty St.");
+		george.setCity("Madison");
+		george.setTelephone("6085551023");
+		Pet rex = new Pet();
+		PetType dog = new PetType();
+		dog.setName("dog");
+		rex.setType(dog);
+		rex.setName("Rex");
+		rex.setBirthDate(LocalDate.now());
+		george.addPet(rex);
+		rex.setId(2);
+		return george;
+	}
+
 	@BeforeEach
 	void setup() {
 
@@ -100,6 +122,8 @@ class OwnerControllerTests {
 		Visit visit = new Visit();
 		visit.setDate(LocalDate.now());
 		george.getPet("Max").getVisits().add(visit);
+
+		given(this.owners.findById(TEST_OWNER_NO_VISITS_ID)).willReturn(Optional.of(georgeWithNoVisits()));
 
 	}
 
@@ -228,6 +252,29 @@ class OwnerControllerTests {
 			.andExpect(model().attribute("owner",
 					hasProperty("pets", hasItem(hasProperty("visits", hasSize(greaterThan(0)))))))
 			.andExpect(view().name("owners/ownerDetails"));
+	}
+
+	@Test
+	void testShowOwnerLastVisitDisplayedWhenVisitsExist() throws Exception {
+		LocalDate visitDate = LocalDate.of(2023, 6, 15);
+		Owner george = george();
+		Visit visit = new Visit();
+		visit.setDate(visitDate);
+		george.getPet("Max").getVisits().add(visit);
+		given(this.owners.findById(TEST_OWNER_ID)).willReturn(Optional.of(george));
+
+		mockMvc.perform(get("/owners/{ownerId}", TEST_OWNER_ID))
+			.andExpect(status().isOk())
+			.andExpect(view().name("owners/ownerDetails"))
+			.andExpect(content().string(containsString("2023-06-15")));
+	}
+
+	@Test
+	void testShowOwnerLastVisitPlaceholderWhenNoVisits() throws Exception {
+		mockMvc.perform(get("/owners/{ownerId}", TEST_OWNER_NO_VISITS_ID))
+			.andExpect(status().isOk())
+			.andExpect(view().name("owners/ownerDetails"))
+			.andExpect(content().string(containsString("none")));
 	}
 
 	@Test
