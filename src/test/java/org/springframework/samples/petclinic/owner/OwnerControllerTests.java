@@ -231,6 +231,43 @@ class OwnerControllerTests {
 	}
 
 	@Test
+	void testShowOwnerLastVisitWithVisits() throws Exception {
+		// george() fixture has a visit added in @BeforeEach; lastVisit must be present
+		mockMvc.perform(get("/owners/{ownerId}", TEST_OWNER_ID))
+			.andExpect(status().isOk())
+			.andExpect(model().attribute("owner",
+					hasProperty("pets", hasItem(hasProperty("lastVisit", hasProperty("present", is(true)))))))
+			.andExpect(view().name("owners/ownerDetails"));
+	}
+
+	@Test
+	void testShowOwnerLastVisitWithNoVisits() throws Exception {
+		int noVisitOwnerId = 2;
+		Owner ownerNoVisits = new Owner();
+		ownerNoVisits.setId(noVisitOwnerId);
+		ownerNoVisits.setFirstName("Betty");
+		ownerNoVisits.setLastName("Davis");
+		ownerNoVisits.setAddress("638 Cardinal Ave.");
+		ownerNoVisits.setCity("Sun Prairie");
+		ownerNoVisits.setTelephone("6085551749");
+		Pet cat = new Pet();
+		PetType catType = new PetType();
+		catType.setName("cat");
+		cat.setType(catType);
+		cat.setName("Basil");
+		cat.setBirthDate(LocalDate.now());
+		ownerNoVisits.addPet(cat);
+		cat.setId(2);
+		given(this.owners.findById(noVisitOwnerId)).willReturn(Optional.of(ownerNoVisits));
+
+		mockMvc.perform(get("/owners/{ownerId}", noVisitOwnerId))
+			.andExpect(status().isOk())
+			.andExpect(model().attribute("owner",
+					hasProperty("pets", hasItem(hasProperty("lastVisit", hasProperty("present", is(false)))))))
+			.andExpect(view().name("owners/ownerDetails"));
+	}
+
+	@Test
 	public void testProcessUpdateOwnerFormWithIdMismatch() throws Exception {
 		int pathOwnerId = 1;
 
